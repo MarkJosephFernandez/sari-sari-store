@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sari-Sari store</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <h2 style="color: #2c3e50;">Sari-Sari Store</h2>
+            <p style="color: #777; font-size: 0.9em;">System Access</p>
+            <input type="text" id="username" placeholder="Username (admin/seller)">
+            <input type="password" id="password" placeholder="Password">
+            <button class="btn-login" onclick="login()">Login to System</button>
+            <p id="error-msg" style="color: var(--red); margin-top: 10px; font-size: 0.9em;"></p>
+        </div>
+    </div>
+
+    <div id="seller-layout" class="layout">
+        <div class="pos-container">
+            <div class="pos-left">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h2 style="margin:0; color: var(--primary);">🛒 Product Catalog</h2>
+                    <button onclick="logout()" class="action-btn btn-red">Logout</button>
+                </div>
+
+                <div id="category-filters"
+                    style="display:flex; gap:10px; overflow-x:auto; padding:10px 0; margin-top:10px; white-space:nowrap;">
+                </div>
+
+                <input type="text" id="search-bar" placeholder="🔍 Scan barcode or search..." onkeyup="renderPOS()"
+                    onkeydown="checkScanner(event)" autofocus
+                    style="width:100%; padding:15px; margin: 10px 0 20px 0; border: 1px solid #ddd; border-radius: 8px; font-size: 1em;">
+
+                <div id="product-grid" class="grid"></div>
+            </div>
+
+            <div class="pos-right">
+                <div class="cart-header">
+                    <h3 style="margin:0;">Current Order</h3>
+                    <small style="opacity:0.8;">Cashier: <span id="cashier-name">--</span></small>
+                </div>
+                <div class="cart-items" id="cart-list">
+                </div>
+                <div class="cart-footer">
+                    <div class="total-row">
+                        <span>Total Due:</span>
+                        <span id="total-price">₱0.00</span>
+                    </div>
+                    <input type="number" id="cash-tendered" placeholder="Enter Cash Amount"
+                        style="width:100%; padding:15px; margin-bottom:15px; border: 1px solid #ddd; border-radius: 5px; font-size: 1.1em;">
+                    <button class="pay-btn" onclick="processPayment()">PAY NOW</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-layout" class="layout">
+        <div class="admin-sidebar">
+            <h2>Admin Panel</h2>
+            <div class="menu-btn active" onclick="showAdminTab('inventory')">📦 Inventory</div>
+            <div class="menu-btn" onclick="showAdminTab('sales')">📊 Sales Report</div>
+            <div class="menu-btn" onclick="showAdminTab('users')">👥 Staff Manager</div>
+            <div style="flex:1"></div>
+            <div class="menu-btn" onclick="logout()" style="background:#c0392b;">🚪 Logout</div>
+        </div>
+
+        <div class="admin-content">
+            <div id="tab-inventory" class="admin-tab">
+                <h1 style="color:var(--primary)">Inventory Management</h1>
+                <div class="input-group">
+                    <input type="hidden" id="edit-id">
+                    <input type="text" id="prod-name" placeholder="Item Name / Barcode">
+
+                    <input type="text" id="prod-category" list="cat-suggestions" placeholder="Category (e.g. Drinks)">
+                    <datalist id="cat-suggestions">
+                        <option value="Drinks"></option>
+                        <option value="Snacks"></option>
+                        <option value="Canned Goods"></option>
+                        <option value="Toiletries"></option>
+                        <option value="Load"></option>
+                        <option value="Others"></option>
+                    </datalist>
+
+                    <input type="number" id="prod-price" placeholder="Price (₱)">
+                    <input type="number" id="prod-stock" placeholder="Stock Qty">
+                    <button onclick="saveProduct()" class="action-btn btn-blue" style="padding:10px 20px;">Save
+                        Item</button>
+                    <button onclick="clearForm()" class="action-btn"
+                        style="background:#95a5a6; padding:10px 20px;">Clear</button>
+                </div>
+                <table id="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="tab-sales" class="admin-tab" style="display:none;">
+                <h1 style="color:var(--primary)">Sales Analytics</h1>
+
+                <div
+                    style="background:white; padding:20px; border-radius:8px; margin-bottom:20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+                    <canvas id="salesChart" style="max-height: 300px;"></canvas>
+                </div>
+
+                <h2 style="color:var(--primary); font-size: 1.1em;">Transaction History</h2>
+                <table id="sales-table">
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Cashier</th>
+                            <th>Items Sold</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div id="tab-users" class="admin-tab" style="display:none;">
+                <h1 style="color:var(--primary)">Staff Management</h1>
+                <div class="input-group">
+                    <input type="text" id="new-user" placeholder="Username">
+                    <input type="password" id="new-pass" placeholder="Password">
+                    <select id="new-role">
+                        <option value="seller">Seller</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                    <button onclick="addUser()" class="action-btn btn-blue" style="padding:10px 20px;">Add User</button>
+                </div>
+                <table id="users-table">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Role</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="receipt-area">
+        <h3 style="text-align:center; margin:0;">MY SARI-SARI STORE</h3>
+        <p style="text-align:center; margin:0 0 10px 0; font-size:0.8em;">Project POS System</p>
+        <hr style="border-top: 1px dashed black;">
+        <div id="receipt-items"></div>
+        <hr style="border-top: 1px dashed black;">
+        <div style="display:flex; justify-content:space-between;">
+            <span>TOTAL:</span>
+            <span id="receipt-total"></span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:0.9em;">
+            <span>CASH:</span>
+            <span id="receipt-cash"></span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:0.9em;">
+            <span>CHANGE:</span>
+            <span id="receipt-change"></span>
+        </div>
+        <hr style="border-top: 1px dashed black;">
+        <div style="text-align:center; font-size:0.8em;">
+            <p>Thank you for buying!</p>
+            <p id="receipt-date"></p>
+            <p>Cashier: <span id="receipt-cashier"></span></p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
